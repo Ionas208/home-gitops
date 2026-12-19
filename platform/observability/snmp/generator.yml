@@ -4,7 +4,7 @@
 # so the rendered config is maintained by hand against this schematic):
 #
 #   docker run --rm -v "$PWD/platform/observability/snmp:/opt" \
-#     prom/snmp-exporter:v0.31.0 generate
+#     prom/snmp_exporter:v0.31.0 generate
 #
 # The generator needs mibs/NAS.mib (QTS-MIB v2.0, downloaded from QTS) and
 # resolves the SNMPv2 base MIBs from its own image.
@@ -20,27 +20,19 @@ auths:
 
 modules:
   qnap:
-    # Do not walk the QTS storage tables. QNAP's snmpd (QTS 5.2.9) returns
-    # non-increasing OIDs and repeatedly times out on GetBulk walks of these
-    # subtrees, which exceeds the scrape timeout and wedges the agent. Fetch
-    # only the exact indexed OIDs we need with GET requests instead.
-    # Current layout: 4 disks, 1 RAID group, 4 volumes (Family, Kurt,
-    # Brigitte, Verein). Extend the indexed OIDs if the layout changes.
+    # QNAP's snmpd (QTS 5.2.9) mishandles GetBulk walks of the QTS storage
+    # tables and is very slow for the vendor volume scalars. Fetch only the
+    # exact storage OIDs we need with small GET batches, and use the standard
+    # HOST-RESOURCES-MIB hrStorageTable for volume usage instead.
+    # Current layout: disks 1-4, RAID group 1, and CACHEDEV1-6_DATA hrStorage
+    # indexes 44,45,46,47,54,57. Extend these if the NAS layout changes.
+    max_repetitions: 10
     get:
       - 1.3.6.1.2.1.1.1.0
       - 1.3.6.1.2.1.1.3.0
       - 1.3.6.1.2.1.1.5.0
 
-      # diskTableEntry: model (.4), serial (.5), status (.7),
-      # temperature (.8), capacity (.9) for disks 1-4
-      - 1.3.6.1.4.1.55062.1.10.2.1.4.1
-      - 1.3.6.1.4.1.55062.1.10.2.1.4.2
-      - 1.3.6.1.4.1.55062.1.10.2.1.4.3
-      - 1.3.6.1.4.1.55062.1.10.2.1.4.4
-      - 1.3.6.1.4.1.55062.1.10.2.1.5.1
-      - 1.3.6.1.4.1.55062.1.10.2.1.5.2
-      - 1.3.6.1.4.1.55062.1.10.2.1.5.3
-      - 1.3.6.1.4.1.55062.1.10.2.1.5.4
+      # diskTableEntry: status (.7) and temperature (.8) for disks 1-4
       - 1.3.6.1.4.1.55062.1.10.2.1.7.1
       - 1.3.6.1.4.1.55062.1.10.2.1.7.2
       - 1.3.6.1.4.1.55062.1.10.2.1.7.3
@@ -49,36 +41,30 @@ modules:
       - 1.3.6.1.4.1.55062.1.10.2.1.8.2
       - 1.3.6.1.4.1.55062.1.10.2.1.8.3
       - 1.3.6.1.4.1.55062.1.10.2.1.8.4
-      - 1.3.6.1.4.1.55062.1.10.2.1.9.1
-      - 1.3.6.1.4.1.55062.1.10.2.1.9.2
-      - 1.3.6.1.4.1.55062.1.10.2.1.9.3
-      - 1.3.6.1.4.1.55062.1.10.2.1.9.4
 
-      # raidTableEntry: name (.3), status (.4), capacity (.5), level (.7)
-      # for RAID group 1
-      - 1.3.6.1.4.1.55062.1.10.5.1.3.1
+      # raidTableEntry: status (.4) for RAID group 1
       - 1.3.6.1.4.1.55062.1.10.5.1.4.1
-      - 1.3.6.1.4.1.55062.1.10.5.1.5.1
-      - 1.3.6.1.4.1.55062.1.10.5.1.7.1
 
-      # volumeTableEntry: capacity (.3), free (.4), status (.5), name (.8)
-      # for volumes 1-4
-      - 1.3.6.1.4.1.55062.1.10.9.1.3.1
-      - 1.3.6.1.4.1.55062.1.10.9.1.3.2
-      - 1.3.6.1.4.1.55062.1.10.9.1.3.3
-      - 1.3.6.1.4.1.55062.1.10.9.1.3.4
-      - 1.3.6.1.4.1.55062.1.10.9.1.4.1
-      - 1.3.6.1.4.1.55062.1.10.9.1.4.2
-      - 1.3.6.1.4.1.55062.1.10.9.1.4.3
-      - 1.3.6.1.4.1.55062.1.10.9.1.4.4
-      - 1.3.6.1.4.1.55062.1.10.9.1.5.1
-      - 1.3.6.1.4.1.55062.1.10.9.1.5.2
-      - 1.3.6.1.4.1.55062.1.10.9.1.5.3
-      - 1.3.6.1.4.1.55062.1.10.9.1.5.4
-      - 1.3.6.1.4.1.55062.1.10.9.1.8.1
-      - 1.3.6.1.4.1.55062.1.10.9.1.8.2
-      - 1.3.6.1.4.1.55062.1.10.9.1.8.3
-      - 1.3.6.1.4.1.55062.1.10.9.1.8.4
+      # hrStorageTable: description (.3), size (.5), used (.6) in 4 KiB
+      # allocation units for CACHEDEV1-6_DATA (indexes 44,45,46,47,54,57)
+      - 1.3.6.1.2.1.25.2.3.1.3.44
+      - 1.3.6.1.2.1.25.2.3.1.5.44
+      - 1.3.6.1.2.1.25.2.3.1.6.44
+      - 1.3.6.1.2.1.25.2.3.1.3.45
+      - 1.3.6.1.2.1.25.2.3.1.5.45
+      - 1.3.6.1.2.1.25.2.3.1.6.45
+      - 1.3.6.1.2.1.25.2.3.1.3.46
+      - 1.3.6.1.2.1.25.2.3.1.5.46
+      - 1.3.6.1.2.1.25.2.3.1.6.46
+      - 1.3.6.1.2.1.25.2.3.1.3.47
+      - 1.3.6.1.2.1.25.2.3.1.5.47
+      - 1.3.6.1.2.1.25.2.3.1.6.47
+      - 1.3.6.1.2.1.25.2.3.1.3.54
+      - 1.3.6.1.2.1.25.2.3.1.5.54
+      - 1.3.6.1.2.1.25.2.3.1.6.54
+      - 1.3.6.1.2.1.25.2.3.1.3.57
+      - 1.3.6.1.2.1.25.2.3.1.5.57
+      - 1.3.6.1.2.1.25.2.3.1.6.57
     metrics:
       - name: sysDescr
         oid: 1.3.6.1.2.1.1.1
@@ -108,27 +94,6 @@ modules:
         indexes:
           - labelname: diskIndex
             type: gauge
-      - name: diskCapacity
-        oid: 1.3.6.1.4.1.55062.1.10.2.1.9
-        type: gauge
-        help: Disk capacity in bytes
-        indexes:
-          - labelname: diskIndex
-            type: gauge
-      - name: diskModel
-        oid: 1.3.6.1.4.1.55062.1.10.2.1.4
-        type: DisplayString
-        help: Disk model
-        indexes:
-          - labelname: diskIndex
-            type: gauge
-      - name: diskSerialNumber
-        oid: 1.3.6.1.4.1.55062.1.10.2.1.5
-        type: DisplayString
-        help: Disk serial number
-        indexes:
-          - labelname: diskIndex
-            type: gauge
 
       # raidTableEntry
       - name: raidStatus
@@ -138,56 +103,31 @@ modules:
         indexes:
           - labelname: raidIndex
             type: gauge
-      - name: raidLevel
-        oid: 1.3.6.1.4.1.55062.1.10.5.1.7
-        type: gauge
-        help: RAID level
-        indexes:
-          - labelname: raidIndex
-            type: gauge
-      - name: raidCapacity
-        oid: 1.3.6.1.4.1.55062.1.10.5.1.5
-        type: gauge
-        help: RAID capacity in bytes
-        indexes:
-          - labelname: raidIndex
-            type: gauge
-      - name: raidName
-        oid: 1.3.6.1.4.1.55062.1.10.5.1.3
-        type: DisplayString
-        help: RAID name
-        indexes:
-          - labelname: raidIndex
-            type: gauge
 
-      # volumeTableEntry
-      - name: volumeStatus
-        oid: 1.3.6.1.4.1.55062.1.10.9.1.5
-        type: DisplayString
-        help: Volume status
-        indexes:
-          - labelname: volumeIndex
-            type: gauge
-      - name: volumeCapacity
-        oid: 1.3.6.1.4.1.55062.1.10.9.1.3
-        type: gauge
-        help: Volume capacity in bytes
-        indexes:
-          - labelname: volumeIndex
-            type: gauge
-      - name: volumeFreeSize
-        oid: 1.3.6.1.4.1.55062.1.10.9.1.4
-        type: gauge
-        help: Volume free space in bytes
-        indexes:
-          - labelname: volumeIndex
-            type: gauge
+      # hrStorageTable (CACHEDEV volumes; 4 KiB allocation units -> scale to bytes)
       - name: volumeName
-        oid: 1.3.6.1.4.1.55062.1.10.9.1.8
+        oid: 1.3.6.1.2.1.25.2.3.1.3
         type: DisplayString
         help: Volume name
         indexes:
           - labelname: volumeIndex
             type: gauge
+      - name: volumeCapacity
+        oid: 1.3.6.1.2.1.25.2.3.1.5
+        type: gauge
+        scale: 4096
+        help: Volume capacity in bytes
+        indexes:
+          - labelname: volumeIndex
+            type: gauge
+      - name: volumeUsed
+        oid: 1.3.6.1.2.1.25.2.3.1.6
+        type: gauge
+        scale: 4096
+        help: Volume used space in bytes
+        indexes:
+          - labelname: volumeIndex
+            type: gauge
+
     # Note: the generated snmp.yml carries no per-module auth. Prometheus selects
     # it with the `auth` parameter on the /snmp scrape.
