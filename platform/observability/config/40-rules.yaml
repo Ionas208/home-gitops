@@ -131,15 +131,6 @@ spec:
 
     - name: proxmox
       rules:
-        - alert: ProxmoxRebootRequired
-          expr: node_reboot_required == 1
-          for: 1h
-          labels:
-            severity: warning
-          annotations:
-            summary: "Proxmox needs a reboot for a kernel or library update"
-            description: Do not reboot automatically; the cluster runs on this host.
-
         - alert: ProxmoxThinPoolFillingUp
           expr: pve_thinpool_used_percent > 80
           for: 30m
