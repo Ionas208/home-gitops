@@ -45,9 +45,14 @@ to `RENOVATE_REPOSITORIES` in `platform/renovate/cronjob.yaml`.
 - Digest, pin and patch updates automerge (Renovate merges via the GitHub API
   when checks pass, then Argo syncs). Minor and major updates are PRs for manual
   review. Talos is never automerged.
-- There is no branch protection or CI workflow in these repos yet. If required
-  reviews are added later, Renovate cannot satisfy them itself and automerge
-  will need to be reworked (a separate approval or GitHub-native auto-merge).
+- There is no branch protection or CI workflow in these repos yet, so
+  `internalChecksAsSuccess: true` lets Renovate treat its own minimum-release-age
+  check as green and merge low-risk PRs itself. Once CI exists its checks still
+  gate the merge. If required reviews are added later, Renovate cannot satisfy
+  them itself and automerge will need a separate approval or GitHub-native
+  auto-merge.
+- Major updates have `dependencyDashboardApproval`, so they only appear as PRs
+  after ticking their checkbox on the Dependency Dashboard.
 
 ## Manual run
 

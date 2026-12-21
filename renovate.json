@@ -8,6 +8,7 @@
   "prHourlyLimit": 3,
   "prConcurrentLimit": 10,
   "platformAutomerge": false,
+  "internalChecksAsSuccess": true,
   "argocd": {
     "managerFilePatterns": ["/^clusters/.+\\.ya?ml$/"]
   },
@@ -65,6 +66,12 @@
       "description": "Automerge low-risk updates: PR -> merge -> Argo sync",
       "matchUpdateTypes": ["digest", "pin", "patch"],
       "automerge": true
+    },
+    {
+      "description": "Major updates wait for a dashboard checkbox",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true,
+      "automerge": false
     }
   ]
 }
