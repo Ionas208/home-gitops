@@ -42,17 +42,15 @@ to `RENOVATE_REPOSITORIES` in `platform/renovate/cronjob.yaml`.
 - Each repo gets a Dependency Dashboard issue listing pending updates and their
   checkboxes.
 - `minimumReleaseAge: 3 days` is used when the source provides a timestamp.
-- Digest, pin and patch updates automerge (Renovate merges via the GitHub API
-  when checks pass, then Argo syncs). Minor and major updates are PRs for manual
-  review. Talos is never automerged.
-- There is no branch protection or CI workflow in these repos yet, so
-  `internalChecksAsSuccess: true` lets Renovate treat its own minimum-release-age
-  check as green and merge low-risk PRs itself. Once CI exists its checks still
-  gate the merge. If required reviews are added later, Renovate cannot satisfy
-  them itself and automerge will need a separate approval or GitHub-native
-  auto-merge.
-- Major updates have `dependencyDashboardApproval`, so they only appear as PRs
-  after ticking their checkbox on the Dependency Dashboard.
+- Digest, pin, patch and minor updates automerge using GitHub native auto-merge
+  (`platformAutomerge: true`; repo setting `allow_auto_merge` is enabled), then
+  Argo syncs. Major updates are PRs only after ticking their checkbox on the
+  Dependency Dashboard. Talos is never automerged.
+- There is no branch protection or CI workflow in these repos, so native
+  auto-merge does not wait on external checks. `internalChecksAsSuccess: true`
+  keeps Renovate's own minimum-release-age check green. If CI or required
+  reviews are added later, configure branch protection and note that Renovate
+  cannot approve its own PRs.
 
 ## Manual run
 
