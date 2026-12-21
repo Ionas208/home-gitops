@@ -1,0 +1,12 @@
+# CloudNativePG operator. One small operator for one single-instance cluster;
+# keep it light on the 9 GiB node and expose its metrics to Prometheus.
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
+
+monitoring:
+  podMonitorEnabled: true

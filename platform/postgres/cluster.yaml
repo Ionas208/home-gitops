@@ -1,0 +1,70 @@
+# Single-instance Postgres for small personal apps. One shared cluster; each
+# app gets its own role + database. No replication: the node is a single VM.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg
+  namespace: postgres
+spec:
+  instances: 1
+  # Do not create a PDB: with one instance it would block drains of the only node.
+  enablePDB: false
+  enableSuperuserAccess: false
+
+  # Latest stable major supported by CloudNativePG 1.31.
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie
+
+  storage:
+    storageClassName: local-path
+    size: 10Gi
+
+  # Guaranteed QoS keeps the database predictable on the 9 GiB node.
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+  # The memory-backed /dev/shm volume counts against the pod memory limit.
+  ephemeralVolumesSizeLimit:
+    shm: 128Mi
+
+  bootstrap:
+    initdb:
+      database: mindvault
+      owner: mindvault
+      encoding: UTF8
+      # Use the ESO-managed secret instead of letting CNPG generate one.
+      secret:
+        name: pg-mindvault
+
+  managed:
+    roles:
+      - name: mindvault
+        ensure: present
+        login: true
+        superuser: false
+        createdb: false
+        createrole: false
+        connectionLimit: 10
+        passwordSecret:
+          name: pg-mindvault
+
+  postgresql:
+    parameters:
+      shared_buffers: "128MB"
+      effective_cache_size: "512MB"
+      work_mem: "2MB"
+      maintenance_work_mem: "32MB"
+      max_connections: "50"
+      max_worker_processes: "8"
+      max_parallel_workers: "2"
+      max_parallel_workers_per_gather: "1"
+      max_replication_slots: "4"
+      wal_level: "replica"
+      wal_keep_size: "64MB"
+      max_wal_size: "512MB"
+      min_wal_size: "64MB"
+      autovacuum_max_workers: "2"

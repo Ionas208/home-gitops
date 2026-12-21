@@ -163,6 +163,25 @@ spec:
           annotations:
             summary: "No etcd snapshot has completed in 36 hours"
 
+        - alert: PostgresBackupFailed
+          expr: |
+            kube_job_status_failed{namespace="postgres", job_name=~"pg-backup-.*"} > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Postgres backup job {{ $labels.job_name }} failed"
+
+        - alert: PostgresBackupStale
+          expr: |
+            (time() - kube_cronjob_status_last_successful_time{namespace="postgres", cronjob="pg-backup"} > 26 * 3600)
+              and kube_cronjob_status_last_successful_time{namespace="postgres", cronjob="pg-backup"} > 0
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "No Postgres backup has completed in 26 hours"
+
     - name: nas
       rules:
         # SNMP scrape itself failing. The ICMP probe distinguishes this from the

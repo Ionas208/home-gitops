@@ -1,0 +1,101 @@
+# Daily logical dumps to QNAP /k8s-backups/postgres. One pg_dump per app,
+# using the app's own role Secret (no superuser). Keeps 14 daily dumps.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pg-backup
+  namespace: postgres
+spec:
+  schedule: "30 3 * * *"
+  timeZone: Europe/Berlin
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: pg-backup
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 26
+            runAsGroup: 102
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: pg-backup
+              image: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/bash", "-euo", "pipefail", "-c"]
+              args:
+                - |
+                  set -euo pipefail
+                  umask 077
+                  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+                  mapfile -t apps < <(sed '/^[[:space:]]*$/d' /config/apps)
+
+                  for app in "${apps[@]}"; do
+                    user="$(tr -d '\r\n' < "/secrets/${app}/username")"
+                    pass="$(tr -d '\r\n' < "/secrets/${app}/password")"
+                    dest="/backups/${app}"
+                    tmp="${dest}/.${stamp}.dump.tmp"
+                    final="${dest}/${stamp}.dump"
+
+                    mkdir -p "$dest"
+                    echo "Dumping ${app} as ${user} -> ${final}"
+                    PGPASSWORD="$pass" pg_dump \
+                      --host=pg-rw.postgres.svc.cluster.local \
+                      --port=5432 \
+                      --username="$user" \
+                      --dbname="$app" \
+                      --format=custom \
+                      --no-owner \
+                      --no-privileges \
+                      --file="$tmp"
+                    mv "$tmp" "$final"
+                    find "$dest" -maxdepth 1 -type f -name '*.dump' -mtime +13 -delete
+                  done
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 250m
+                  memory: 256Mi
+              volumeMounts:
+                - name: config
+                  mountPath: /config
+                  readOnly: true
+                - name: backups
+                  mountPath: /backups
+                - name: tmp
+                  mountPath: /tmp
+                - name: mindvault-credentials
+                  mountPath: /secrets/mindvault
+                  readOnly: true
+          volumes:
+            - name: config
+              configMap:
+                name: pg-backup-config
+            - name: backups
+              persistentVolumeClaim:
+                claimName: pg-backups
+            - name: tmp
+              emptyDir: {}
+            - name: mindvault-credentials
+              secret:
+                secretName: pg-mindvault
+                defaultMode: 0444

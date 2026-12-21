@@ -1,0 +1,12 @@
+# Explicit Database CR so future apps follow the same pattern and the owner
+# is reconciled declaratively. The database also exists from initdb bootstrap.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: mindvault
+  namespace: postgres
+spec:
+  name: mindvault
+  owner: mindvault
+  cluster:
+    name: pg

@@ -1,0 +1,11 @@
+# List of databases the pg_dump CronJob backs up, one per line. Every app
+# must also have a pg-<app> basic-auth Secret in this namespace and a mount
+# in backup-cronjob.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pg-backup-config
+  namespace: postgres
+data:
+  apps: |
+    mindvault
