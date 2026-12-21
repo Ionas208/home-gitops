@@ -27,7 +27,7 @@ spec:
       containers:
         - name: cloudflared
           # 2026.10.4 shipped the day this was written; pin one release back.
-          image: cloudflare/cloudflared:2026.10.3
+          image: cloudflare/cloudflared:2026.12.2
           args:
             - tunnel
             - --no-autoupdate
