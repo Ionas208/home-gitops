@@ -21,6 +21,7 @@ External Secrets Operator.
 - `jonasseidl.com` serves the portfolio landing page from its own nginx, never through Traefik
 - Tailscale operator with a two-replica LAN subnet router and the API server proxy
 - `local-path` is the default StorageClass; `nfs-qnap` serves the QNAP share `192.168.178.254:/k8s` for shared data
+- CloudNativePG operator and shared single-instance Postgres cluster `pg` in `postgres` (PostgreSQL 19, no replicas); role+DB per app, starting with `mindvault`; daily `pg_dump` dumps to QNAP `/k8s-backups/postgres/`
 - Prometheus (14d), Loki (7d), Alloy log shipping and Grafana in `monitoring`/`logging`
 - Alertmanager posts to Discord; control-plane, node, Proxmox and QNAP metrics are scraped
 - Renovate runs every 4 hours as a CronJob with a GitHub App token from Bitwarden; patch/digest updates automerge, minor/major need review

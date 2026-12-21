@@ -217,6 +217,8 @@ clusters/home/
   ├─ platform/tailscale.yaml
   ├─ platform/local-path.yaml
   ├─ platform/nfs-csi.yaml
+  ├─ platform/cnpg.yaml                CloudNativePG operator
+  ├─ platform/postgres.yaml            shared Postgres cluster + app databases
   └─ apps/portfolio.yaml, apps/strava-mcp.yaml
 ```
 
@@ -252,6 +254,7 @@ External Secrets Operator (ClusterSecretStore: bitwarden)
         +--> cloudflared credentials     (cloudflared)
         +--> tailscale operator OAuth    (tailscale)
         +--> strava-mcp secrets          (strava-mcp)
+        +--> postgres role passwords     (postgres, via CNPG)
 ```
 
 The only manual bootstrap secret is the BSM machine-account token:
@@ -268,13 +271,17 @@ Proxmox local-lvm
   └─ local-path PVCs (small, hot, node-bound)
 
 QNAP TS-433 (NFSv4.1)
-  ├─ /k8s      -> nfs-qnap StorageClass, shared data
-  ├─ /media    -> media library
-  ├─ /backups  -> Proxmox vzdump, etcd snapshots, restic
-  └─ /isos     -> Proxmox ISOs
+  ├─ /k8s               -> nfs-qnap StorageClass, shared data
+  ├─ /k8s-backups       -> Proxmox vzdump, etcd snapshots, restic
+  │   └─ /postgres      -> pg-backups static PV, Postgres dumps
+  ├─ /media             -> media library
+  └─ /isos              -> Proxmox ISOs
 ```
 
-`local-path` is the default StorageClass. `nfs-qnap` is explicit.
+`local-path` is the default StorageClass. `nfs-qnap` and `nfs-qnap-backups`
+are explicit. The shared Postgres cluster lives in namespace `postgres`
+(CloudNativePG, one instance, no replicas); its PGDATA is on `local-path`,
+not NFS.
 
 Do not put databases, etcd, or Prometheus TSDB on NFS. NFS is for shared files,
 media, and backups. The Talos node needs the `siderolabs/nfs-utils` extension.
@@ -285,6 +292,7 @@ media, and backups. The Talos node needs the `siderolabs/nfs-utils` extension.
 |---------------|--------------------------|-------------------------------|
 | Talos VMs     | Proxmox `vzdump`         | QNAP `/backups/proxmox`       |
 | etcd          | `talosctl etcd snapshot` | QNAP `/backups/etcd`          |
+| Postgres DBs  | `pg_dump -Fc` CronJob    | QNAP `/k8s-backups/postgres/` |
 | QNAP shares   | QNAP snapshots           | same QNAP (not offsite)       |
 | Critical data | HBS 3                    | Backblaze B2 or Cloudflare R2 |
 | GitOps state  | Git                      | GitHub                        |

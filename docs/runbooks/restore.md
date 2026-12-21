@@ -40,6 +40,9 @@ Test this procedure before relying on it. An untested etcd restore is not a back
 - Restore a QNAP snapshot through Snapshot Manager.
 - Restore from HBS 3 offsite if the QNAP is lost.
 - For a single file, restore to a temporary share first.
+- PostgreSQL app dumps live in `/k8s-backups/postgres/<app>/`; see
+  [`postgres.md`](postgres.md) for restoring a dump into a scratch database and
+  rebuilding the CNPG cluster from Git/BSM.
 
 ## 4. Argo CD
 
