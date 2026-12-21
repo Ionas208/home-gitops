@@ -11,7 +11,7 @@ spec:
   sources:
     # The Rancher chart is served from the Git repository, not a Helm repo.
     - repoURL: https://github.com/rancher/local-path-provisioner.git
-      targetRevision: v0.0.37
+      targetRevision: v0.0.39
       path: deploy/chart/local-path-provisioner
       helm:
         releaseName: local-path-provisioner

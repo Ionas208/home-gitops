@@ -4,7 +4,7 @@
 # match the image tag. Keep it in sync with the chart targetRevision.
 image:
   repository: docker.io/rancher/local-path-provisioner
-  tag: v0.0.37
+  tag: v0.0.39
 
 # The chart defaults the helper image to :latest. Pin it.
 helperImage:
