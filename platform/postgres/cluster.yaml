@@ -45,6 +45,7 @@ spec:
       - name: mindvault
         ensure: present
         login: true
+        inherit: true
         superuser: false
         createdb: false
         createrole: false

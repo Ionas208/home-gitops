@@ -23,3 +23,50 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+  # CNPG defaults many optional Cluster fields into the live spec (including
+  # fixed postgresql.conf parameters) and drops storageClassName after the PVC
+  # is created. Ignore those server-side defaults so only desired changes drift.
+  ignoreDifferences:
+    - group: postgresql.cnpg.io
+      kind: Cluster
+      jqPathExpressions:
+        - .spec.affinity
+        - .spec.bootstrap.initdb.localeCType
+        - .spec.bootstrap.initdb.localeCollate
+        - .spec.failoverDelay
+        - .spec.immediateShutdownTimeout
+        - .spec.logLevel
+        - .spec.maxSyncReplicas
+        - .spec.minSyncReplicas
+        - .spec.monitoring
+        - .spec.postgresGID
+        - .spec.postgresUID
+        - .spec.postgresql.parameters.archive_mode
+        - .spec.postgresql.parameters.archive_timeout
+        - .spec.postgresql.parameters.dynamic_shared_memory_type
+        - .spec.postgresql.parameters.full_page_writes
+        - .spec.postgresql.parameters.log_destination
+        - .spec.postgresql.parameters.log_directory
+        - .spec.postgresql.parameters.log_filename
+        - .spec.postgresql.parameters.log_rotation_age
+        - .spec.postgresql.parameters.log_rotation_size
+        - .spec.postgresql.parameters.log_truncate_on_rotation
+        - .spec.postgresql.parameters.logging_collector
+        - .spec.postgresql.parameters.shared_memory_type
+        - .spec.postgresql.parameters.shared_preload_libraries
+        - .spec.postgresql.parameters.ssl_max_protocol_version
+        - .spec.postgresql.parameters.ssl_min_protocol_version
+        - .spec.postgresql.parameters.wal_log_hints
+        - .spec.postgresql.parameters.wal_receiver_timeout
+        - .spec.postgresql.parameters.wal_sender_timeout
+        - .spec.postgresql.syncReplicaElectionConstraint
+        - .spec.primaryUpdateMethod
+        - .spec.primaryUpdateStrategy
+        - .spec.probes
+        - .spec.replicationSlots
+        - .spec.smartShutdownTimeout
+        - .spec.startDelay
+        - .spec.stopDelay
+        - .spec.storage.resizeInUseVolumes
+        - .spec.storage.storageClassName
+        - .spec.switchoverDelay
