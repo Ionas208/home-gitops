@@ -44,8 +44,10 @@ to `RENOVATE_REPOSITORIES` in `platform/renovate/cronjob.yaml`.
 - `minimumReleaseAge: 3 days` is used when the source provides a timestamp.
 - Digest, pin, patch and minor updates automerge using GitHub native auto-merge
   (`platformAutomerge: true`; repo setting `allow_auto_merge` is enabled), then
-  Argo syncs. Major updates are PRs only after ticking their checkbox on the
-  Dependency Dashboard. Talos is never automerged.
+  Argo syncs. They rebase only on conflicts, so one merge does not stall the
+  other open auto-merge PRs. Major updates are PRs only after ticking their
+  checkbox on the Dependency Dashboard. Talos is never automerged. Manually
+  reviewed PRs can be rebased from the Dependency Dashboard.
 - There is no branch protection or CI workflow in these repos, so native
   auto-merge does not wait on external checks. `internalChecksAsSuccess: true`
   keeps Renovate's own minimum-release-age check green. If CI or required
