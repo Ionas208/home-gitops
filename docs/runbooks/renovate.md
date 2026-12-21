@@ -105,8 +105,6 @@ These need manual attention when they go stale:
 - Host/network firmware and packages: Proxmox OS packages, QTS firmware,
   FRITZ!Box, and the Debian agent VM's OS packages.
 - Local workstation CLI versions (`tofu`, `talosctl`, `kubectl`, `helm`).
-- `tofu/envs/proxmox/.terraform.lock.hcl` is not committed; Renovate updates
-  provider constraints, but provider checksums and the lock file stay local.
 - Regenerating `snmp.yml` after an exporter config schema change (the version
   link is updated, the rendered config is not).
 - Versions quoted in prose/docs (intentionally ignored to avoid noisy PRs).
