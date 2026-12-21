@@ -62,6 +62,12 @@ prometheus:
 
 alertmanager:
   alertmanagerSpec:
+    # Same local-path ownership issue as Prometheus: the PVC is mounted with
+    # subPath and gets no fsGroup ownership handling, so silences and nflog
+    # maintenance fail with permission denied unless it runs as root.
+    securityContext:
+      runAsNonRoot: false
+      runAsUser: 0
     resources:
       requests:
         cpu: 20m
