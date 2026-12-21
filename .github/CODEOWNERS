@@ -1,19 +1,21 @@
 # Sensitive paths need human review. Pair with a GitHub ruleset/branch
 # protection on main that requires a pull request and code-owner review.
-# Normal app/platform manifests and version pins are intentionally not owned
-# so Renovate and the agent can self-merge normal verified changes.
+#
+# Keep Renovate-touched files OUT of CODEOWNERS so Renovate native auto-merge
+# keeps working: e.g. platform/renovate/cronjob.yaml (image tag),
+# clusters/home/platform/argocd.yaml and external-secrets.yaml (Helm chart
+# versions) are intentionally not owned here.
 
-/.github/                      @Ionas208
-/renovate.json                 @Ionas208
-/bootstrap/                    @Ionas208
-/platform/agent-access/        @Ionas208
-/platform/renovate/            @Ionas208
-/platform/external-secrets/    @Ionas208
-/platform/argocd/              @Ionas208
-/platform/tailscale/           @Ionas208
-/platform/tailscale-connector/ @Ionas208
-/clusters/home/platform/argocd.yaml                 @Ionas208
+/.github/                          @Ionas208
+/renovate.json                     @Ionas208
+/bootstrap/                        @Ionas208
+/platform/agent-access/            @Ionas208
+/platform/renovate/configmap.yaml  @Ionas208
+/platform/renovate/externalsecret.yaml @Ionas208
+/platform/external-secrets/        @Ionas208
+/platform/argocd/                  @Ionas208
+/platform/tailscale/               @Ionas208
+/platform/tailscale-connector/     @Ionas208
 /clusters/home/platform/argocd-route.yaml           @Ionas208
-/clusters/home/platform/external-secrets.yaml       @Ionas208
 /clusters/home/platform/external-secrets-store.yaml @Ionas208
 /clusters/home/platform/agent-access.yaml           @Ionas208
