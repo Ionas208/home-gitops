@@ -19,28 +19,97 @@ spec:
             # TLS terminates at Traefik on the websecure listener, so the
             # server speaks plain HTTP to the Gateway backend.
             server.insecure: "true"
-        # Expose metrics for Prometheus; the operator scrapes every
-        # ServiceMonitor in the cluster.
+        # Dex is not configured; the local admin account is used instead.
+        dex:
+          enabled: false
+        # Bound every component and give Go's GC a target below the container
+        # memory limit so it reclaims before hitting the cgroup limit.
         controller:
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          env:
+            - name: GOMEMLIMIT
+              value: 450MiB
           metrics:
             enabled: true
             serviceMonitor:
               enabled: true
         server:
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 384Mi
+          env:
+            - name: GOMEMLIMIT
+              value: 330MiB
           metrics:
             enabled: true
             serviceMonitor:
               enabled: true
         repoServer:
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          env:
+            - name: GOMEMLIMIT
+              value: 220MiB
+          extraArgs:
+            - --parallelismlimit=4
+          # The repo cache lives on an emptyDir, which survives container
+          # restarts. If the container is killed mid-git operation the cached
+          # index can be corrupt and checkout fails on every reconcile. Wipe the
+          # cache on every container start so a restart always begins clean.
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - /bin/sh
+                  - -c
+                  - rm -rf /tmp/_argocd-repo
           metrics:
             enabled: true
             serviceMonitor:
               enabled: true
         applicationSet:
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
           metrics:
             enabled: true
             serviceMonitor:
               enabled: true
+        notifications:
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+        redis:
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
