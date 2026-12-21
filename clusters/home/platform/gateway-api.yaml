@@ -22,3 +22,11 @@ spec:
     syncOptions:
       - ServerSideApply=true
       - Prune=false
+  # The API server defaults spec.conversion.strategy to None on these CRDs,
+  # while the v1.7.0 manifests omit it. Ignore the defaulted field so the
+  # Application does not flap OutOfSync and self-heal in a loop.
+  ignoreDifferences:
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      jqPathExpressions:
+        - .spec.conversion
