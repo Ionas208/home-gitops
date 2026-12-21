@@ -89,6 +89,12 @@ alertmanager:
       group_interval: 5m
       # Nag about an ongoing problem, but only four times a day.
       repeat_interval: 4h
+      routes:
+        # Watchdog and InfoInhibitor are meta-alerts for the alerting pipeline
+        # and info-level inhibition; they must never go to Discord.
+        - receiver: "null"
+          matchers:
+            - 'alertname=~"Watchdog|InfoInhibitor"'
     inhibit_rules:
       # A dead node already explains every pod warning on it.
       - source_matchers:
@@ -96,6 +102,14 @@ alertmanager:
         target_matchers:
           - 'severity=~"warning|info"'
         equal: [node]
+      # Info alerts are noisy on their own. InfoInhibitor fires while a
+      # namespace has info alerts and no firing warning/critical, so use it to
+      # inhibit those info alerts; they resurface alongside a real alert.
+      - source_matchers:
+          - 'alertname="InfoInhibitor"'
+        target_matchers:
+          - 'severity="info"'
+        equal: [namespace]
     receivers:
       # The chart injects a Watchdog route that points at a "null" receiver.
       - name: "null"
