@@ -32,7 +32,7 @@ spec:
           # Chainguard's Wolfi image: no shell, no package manager, rebuilt
           # continuously, signed. Pinned by digest because the public registry
           # exposes only the "latest" tag.
-          image: cgr.dev/chainguard/nginx@sha256:9aa6c46648f17b2835d009fd4338b38591b2396670a07270ee19b532f83dbbb5
+          image: cgr.dev/chainguard/nginx@sha256:d3a7b97eb956c84b4818456e886afa019629f66b0dee9265ce5fd78c8fbec714
           ports:
             - name: http
               containerPort: 8080
