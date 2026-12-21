@@ -1,0 +1,19 @@
+# Sensitive paths need human review. Pair with a GitHub ruleset/branch
+# protection on main that requires a pull request and code-owner review.
+# Normal app/platform manifests and version pins are intentionally not owned
+# so Renovate and the agent can self-merge normal verified changes.
+
+/.github/                      @Ionas208
+/renovate.json                 @Ionas208
+/bootstrap/                    @Ionas208
+/platform/agent-access/        @Ionas208
+/platform/renovate/            @Ionas208
+/platform/external-secrets/    @Ionas208
+/platform/argocd/              @Ionas208
+/platform/tailscale/           @Ionas208
+/platform/tailscale-connector/ @Ionas208
+/clusters/home/platform/argocd.yaml                 @Ionas208
+/clusters/home/platform/argocd-route.yaml           @Ionas208
+/clusters/home/platform/external-secrets.yaml       @Ionas208
+/clusters/home/platform/external-secrets-store.yaml @Ionas208
+/clusters/home/platform/agent-access.yaml           @Ionas208

@@ -1,0 +1,11 @@
+# Long-lived ServiceAccount token Secret used to build the agent's kubeconfig.
+# The controller populates the token after this object exists; scripts/seed-agent-secrets.sh
+# reads it from the cluster and stores the finished kubeconfig in Bitwarden.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: homelab-agent-token
+  namespace: agent
+  annotations:
+    kubernetes.io/service-account.name: homelab-agent
+type: kubernetes.io/service-account-token

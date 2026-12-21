@@ -25,6 +25,7 @@ External Secrets Operator.
 - Prometheus (14d), Loki (7d), Alloy log shipping and Grafana in `monitoring`/`logging`
 - Alertmanager posts to Discord; control-plane, node, Proxmox and QNAP metrics are scraped
 - Renovate runs every 4 hours as a CronJob with a GitHub App token from Bitwarden; patch/digest updates automerge, minor/major need review
+- Standalone agent VM runs OpenCode, a Discord bridge, a weekly runner, and `ansible-pull`; its read-only cluster access is GitOps-managed in `platform/agent-access`
 - Argo UI: `https://argocd.home.jonasseidl.com`
 - Grafana: `https://grafana.home.jonasseidl.com`
 - Alertmanager: `https://alertmanager.home.jonasseidl.com` (basic auth)
