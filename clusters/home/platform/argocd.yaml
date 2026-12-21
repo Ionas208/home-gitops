@@ -77,7 +77,7 @@ spec:
                 command:
                   - /bin/sh
                   - -c
-                  - rm -rf /tmp/_argocd-repo
+                  - chmod -R u+rwx /tmp/_argocd-repo 2>/dev/null || true; rm -rf /tmp/_argocd-repo
           metrics:
             enabled: true
             serviceMonitor:
