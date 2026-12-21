@@ -1,0 +1,100 @@
+# Scripts for the Renovate CronJob. The init container turns the GitHub App
+# private key into a one-hour installation token (the Renovate CLI expects a
+# ready token, it does not mint them itself). The main container exports that
+# token and runs Renovate with the image's normal entrypoint.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: renovate-scripts
+  namespace: renovate
+data:
+  mint-token.js: |
+    'use strict';
+
+    const crypto = require('node:crypto');
+    const fs = require('node:fs');
+    const path = require('node:path');
+
+    const appId = process.env.GITHUB_APP_ID;
+    const installationId = process.env.GITHUB_APP_INSTALLATION_ID;
+    const keyFile =
+      process.env.GITHUB_APP_PRIVATE_KEY_FILE ||
+      '/etc/renovate/github-app/private-key.pem';
+    const outputFile =
+      process.env.GITHUB_TOKEN_OUTPUT_FILE || '/shared/token';
+
+    if (!appId || !installationId) {
+      throw new Error('GITHUB_APP_ID and GITHUB_APP_INSTALLATION_ID are required');
+    }
+
+    let pem = fs.readFileSync(keyFile, 'utf8').trim();
+    // Tolerate a PEM pasted as a single line with literal \n escapes.
+    if (!pem.includes('\n') && pem.includes('\\n')) {
+      pem = pem.replace(/\\n/g, '\n');
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    const header = Buffer.from(
+      JSON.stringify({ alg: 'RS256', typ: 'JWT' }),
+    ).toString('base64url');
+    const payload = Buffer.from(
+      JSON.stringify({ iat: now - 60, exp: now + 540, iss: appId }),
+    ).toString('base64url');
+
+    const signer = crypto.createSign('RSA-SHA256');
+    signer.update(`${header}.${payload}`);
+    signer.end();
+    const signature = signer.sign(pem).toString('base64url');
+    const jwt = `${header}.${payload}.${signature}`;
+
+    const url =
+      `https://api.github.com/app/installations/` +
+      `${encodeURIComponent(installationId)}/access_tokens`;
+
+    async function main() {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${jwt}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          'User-Agent': 'ionas208-renovate-token-mint',
+        },
+      });
+
+      const body = await response.text();
+      if (!response.ok) {
+        throw new Error(
+          `GitHub token request failed with HTTP ${response.status}: ` +
+            body.slice(0, 500),
+        );
+      }
+
+      const { token, expires_at: expiresAt } = JSON.parse(body);
+      if (!token) {
+        throw new Error('GitHub response did not include a token');
+      }
+
+      fs.mkdirSync(path.dirname(outputFile), { recursive: true });
+      fs.writeFileSync(outputFile, token, { mode: 0o600 });
+      console.log(`Minted GitHub App installation token, expires at ${expiresAt}`);
+    }
+
+    main().catch((err) => {
+      console.error(err.message);
+      process.exit(1);
+    });
+  run.sh: |
+    #!/bin/bash
+    set -euo pipefail
+
+    token_file="${RENOVATE_TOKEN_FILE:-/shared/token}"
+    if [[ ! -s "$token_file" ]]; then
+      echo "missing installation token at $token_file" >&2
+      exit 1
+    fi
+
+    export RENOVATE_TOKEN
+    RENOVATE_TOKEN="$(<"$token_file")"
+
+    exec /usr/local/sbin/renovate-entrypoint.sh renovate

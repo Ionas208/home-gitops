@@ -8,6 +8,7 @@
 | [bootstrap](bootstrap.md)           | first install: Talos to Argo to DNS/TLS |
 | [add-app](add-app.md)               | onboard an application                  |
 | [argocd-upgrade](argocd-upgrade.md) | self-upgrade and recovery               |
+| [renovate](renovate.md)             | dependency update bot and version gaps  |
 | [restore](restore.md)               | control plane, etcd, QNAP data          |
 
 Keep these current. A runbook that has never been executed is a guess.

@@ -23,6 +23,7 @@ External Secrets Operator.
 - `local-path` is the default StorageClass; `nfs-qnap` serves the QNAP share `192.168.178.254:/k8s` for shared data
 - Prometheus (14d), Loki (7d), Alloy log shipping and Grafana in `monitoring`/`logging`
 - Alertmanager posts to Discord; control-plane, node, Proxmox and QNAP metrics are scraped
+- Renovate runs every 4 hours as a CronJob with a GitHub App token from Bitwarden; patch/digest updates automerge, minor/major need review
 - Argo UI: `https://argocd.home.jonasseidl.com`
 - Grafana: `https://grafana.home.jonasseidl.com`
 - Alertmanager: `https://alertmanager.home.jonasseidl.com` (basic auth)

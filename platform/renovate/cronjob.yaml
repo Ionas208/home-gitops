@@ -1,0 +1,129 @@
+# Renovate runs as a short-lived CronJob: it needs no cluster access, no PVC
+# or cache, and no service account token. Each run mints its own GitHub App
+# installation token; see configmap.yaml. Pin the image by tag and digest;
+# Renovate itself will propose updates for this CronJob.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: renovate
+  namespace: renovate
+spec:
+  schedule: "0 */4 * * *"
+  timeZone: Europe/Berlin
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      # Installation tokens live for one hour; fail before it can expire mid-run.
+      activeDeadlineSeconds: 3300
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: renovate
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 12021
+            runAsGroup: 12021
+            fsGroup: 12021
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: mint-token
+              image: ghcr.io/renovatebot/renovate:45.45.3@sha256:87939d14a09bd12fb0ce508e7ec9dfe8b69c4be417cf356ae94440b22edbf720
+              imagePullPolicy: IfNotPresent
+              command: ["node", "/scripts/mint-token.js"]
+              env:
+                - name: GITHUB_APP_ID
+                  value: "6327523"
+                - name: GITHUB_APP_INSTALLATION_ID
+                  value: "195639171"
+                - name: GITHUB_APP_PRIVATE_KEY_FILE
+                  value: /etc/renovate/github-app/private-key.pem
+                - name: GITHUB_TOKEN_OUTPUT_FILE
+                  value: /shared/token
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  cpu: 100m
+                  memory: 128Mi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: github-app
+                  mountPath: /etc/renovate/github-app
+                  readOnly: true
+                - name: shared
+                  mountPath: /shared
+                - name: tmp
+                  mountPath: /tmp
+          containers:
+            - name: renovate
+              image: ghcr.io/renovatebot/renovate:45.45.3@sha256:87939d14a09bd12fb0ce508e7ec9dfe8b69c4be417cf356ae94440b22edbf720
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/bash", "/scripts/run.sh"]
+              env:
+                - name: LOG_LEVEL
+                  value: info
+                - name: RENOVATE_PLATFORM
+                  value: github
+                - name: RENOVATE_REPOSITORIES
+                  value: Ionas208/home-gitops,Ionas208/home-infra
+                - name: RENOVATE_REQUIRE_CONFIG
+                  value: required
+                - name: RENOVATE_ONBOARDING
+                  value: "false"
+                - name: RENOVATE_USERNAME
+                  value: ionas208-renovate[bot]
+                - name: RENOVATE_GIT_AUTHOR
+                  value: Ionas208-Renovate <371878056+ionas208-renovate[bot]@users.noreply.github.com>
+                - name: RENOVATE_CACHE_DIR
+                  value: /tmp/renovate
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: "1"
+                  memory: 1Gi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: shared
+                  mountPath: /shared
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: scripts
+              configMap:
+                name: renovate-scripts
+            - name: github-app
+              secret:
+                secretName: renovate-github-app
+                defaultMode: 0444
+            - name: shared
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}

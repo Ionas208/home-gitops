@@ -1,0 +1,70 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":dependencyDashboard"],
+  "timezone": "Europe/Berlin",
+  "labels": ["renovate"],
+  "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "prHourlyLimit": 3,
+  "prConcurrentLimit": 10,
+  "platformAutomerge": false,
+  "argocd": {
+    "managerFilePatterns": ["/^clusters/.+\\.ya?ml$/"]
+  },
+  "kubernetes": {
+    "managerFilePatterns": ["/^platform/.+\\.ya?ml$/", "/^apps/.+\\.ya?ml$/"]
+  },
+  "customManagers": [
+    {
+      "description": "CloudNativePG cluster imageName is not a Kubernetes container image field",
+      "customType": "regex",
+      "managerFilePatterns": ["/^platform/postgres/cluster\\.yaml$/"],
+      "matchStrings": [
+        "imageName:\\s*ghcr\\.io/cloudnative-pg/postgresql:(?<currentValue>[^\\s#]+)"
+      ],
+      "depNameTemplate": "ghcr.io/cloudnative-pg/postgresql",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "description": "Keep the snmp_exporter generator command in sync with the running image",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^platform/observability/snmp/generator\\.yml$/"
+      ],
+      "matchStrings": [
+        "prom/snmp_exporter:(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+) generate"
+      ],
+      "depNameTemplate": "quay.io/prometheus/snmp-exporter",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Keep the local-path chart and its pinned image in sync",
+      "matchPackageNames": ["/local-path-provisioner/"],
+      "groupName": "local-path-provisioner"
+    },
+    {
+      "description": "Keep the Traefik chart and its CRD source in sync",
+      "matchPackageNames": ["traefik", "/traefik-helm-chart/"],
+      "groupName": "traefik"
+    },
+    {
+      "description": "Keep the CNPG cluster image and backup CronJob image in sync",
+      "matchPackageNames": ["ghcr.io/cloudnative-pg/postgresql"],
+      "groupName": "postgres-image"
+    },
+    {
+      "description": "Keep the SNMP exporter Deployment and generator command in sync",
+      "matchPackageNames": ["quay.io/prometheus/snmp-exporter"],
+      "groupName": "snmp-exporter"
+    },
+    {
+      "description": "Automerge low-risk updates: PR -> merge -> Argo sync",
+      "matchUpdateTypes": ["digest", "pin", "patch"],
+      "automerge": true
+    }
+  ]
+}
