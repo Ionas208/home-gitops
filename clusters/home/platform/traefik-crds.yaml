@@ -9,7 +9,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/traefik/traefik-helm-chart
-    targetRevision: v42.1.3
+    targetRevision: v42.4.3
     path: traefik/crds
     directory:
       # Skip the traefik.io Hub CRDs; only the open-source ones are needed.
