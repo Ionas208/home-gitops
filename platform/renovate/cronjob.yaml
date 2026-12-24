@@ -35,7 +35,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: mint-token
-              image: ghcr.io/renovatebot/renovate:45.50.3@sha256:9aeb165cca4ab159bf66dcb195513139affc761a6c64966c2657ba16e3a48880
+              image: ghcr.io/renovatebot/renovate:45.51.1@sha256:e0205b29b5548fda07b9af9b4326ce3f644c7d899ed8d3bbcbb1aae5e46d456b
               imagePullPolicy: IfNotPresent
               command: ["node", "/scripts/mint-token.js"]
               env:
@@ -73,7 +73,7 @@ spec:
                   mountPath: /tmp
           containers:
             - name: renovate
-              image: ghcr.io/renovatebot/renovate:45.50.3@sha256:9aeb165cca4ab159bf66dcb195513139affc761a6c64966c2657ba16e3a48880
+              image: ghcr.io/renovatebot/renovate:45.51.1@sha256:e0205b29b5548fda07b9af9b4326ce3f644c7d899ed8d3bbcbb1aae5e46d456b
               imagePullPolicy: IfNotPresent
               command: ["/bin/bash", "/scripts/run.sh"]
               env:
