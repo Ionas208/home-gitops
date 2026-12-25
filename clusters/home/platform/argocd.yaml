@@ -8,7 +8,7 @@ spec:
   source:
     repoURL: https://argoproj.github.io/argo-helm
     chart: argo-cd
-    targetRevision: "10.20.12"
+    targetRevision: "10.20.13"
     helm:
       # Must match the Helm release created by bootstrap/argocd/install.sh so
       # that Argo adopts the existing resources instead of recreating them.
